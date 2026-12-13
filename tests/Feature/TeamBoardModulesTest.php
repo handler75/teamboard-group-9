@@ -8,8 +8,10 @@ use App\Models\Department;
 use App\Models\Document;
 use App\Models\User;
 use App\Notifications\AnnouncementPublished;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +80,33 @@ class TeamBoardModulesTest extends TestCase
         $this->get(route('announcements.show', $published))->assertOk();
         $this->get(route('announcements.show', $draft))->assertNotFound();
         $this->get(route('admin.announcements.create'))->assertForbidden();
+    }
+
+    public function test_announcement_page_loads_roles_once_for_all_permission_checks(): void
+    {
+        $user = User::factory()->create(['role' => User::ROLE_EMPLOYEE]);
+        Announcement::query()->create([
+            'author_id' => $user->id,
+            'title' => 'Published update',
+            'content' => 'Visible to employees.',
+            'category' => 'General',
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+        ]);
+
+        $roleQueries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$roleQueries): void {
+            if (str_contains($query->sql, 'role_user')) {
+                $roleQueries++;
+            }
+        });
+
+        $this->actingAs($user)
+            ->get(route('announcements.index'))
+            ->assertOk()
+            ->assertSee('Published update');
+
+        $this->assertSame(1, $roleQueries);
     }
 
     public function test_document_upload_is_private_and_download_requires_authentication(): void

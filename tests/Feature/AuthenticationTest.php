@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -19,6 +21,8 @@ class AuthenticationTest extends TestCase
             ->assertSee('aria-controls="password"', false)
             ->assertSee('data-password-icon="show"', false)
             ->assertSee('data-password-icon="hide"', false)
+            ->assertSee('teamboard-mark.svg')
+            ->assertSee('class="brand-mark"', false)
             ->assertSee('data-login-failed="false"', false);
     }
 
@@ -32,12 +36,24 @@ class AuthenticationTest extends TestCase
         ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
+        $dashboardQueryCount = 0;
+        DB::listen(function (QueryExecuted $query) use (&$dashboardQueryCount): void {
+            $dashboardQueryCount++;
+        });
+
         $this->get(route('dashboard'))
             ->assertOk()
             ->assertSee($user->name)
             ->assertSee('notification-bell-icon', false)
             ->assertSee('data-theme-toggle', false)
+            ->assertSee('teamboard-mark.svg')
             ->assertSee('dashboard-shortcut-link', false);
+
+        $this->assertLessThanOrEqual(
+            16,
+            $dashboardQueryCount,
+            "The dashboard executed {$dashboardQueryCount} database queries.",
+        );
     }
 
     public function test_invalid_credentials_are_rejected(): void

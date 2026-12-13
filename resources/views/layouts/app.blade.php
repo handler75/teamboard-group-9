@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Workspace') · {{ config('app.name', 'TeamBoard') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('teamboard-mark.svg') }}">
+    <meta name="theme-color" content="#14283f">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
@@ -12,7 +14,7 @@
         <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
             <div class="offcanvas-header sidebar-mobile-header d-lg-none">
                 <a class="brand-lockup" href="{{ route('dashboard') }}">
-                    <span class="brand-mark" aria-hidden="true">TB</span>
+                    <x-brand-mark />
                     <span class="brand-name" id="appSidebarLabel">{{ config('app.name', 'TeamBoard') }}</span>
                 </a>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" data-bs-target="#appSidebar" aria-label="Close navigation"></button>
@@ -20,7 +22,7 @@
             <div class="offcanvas-body p-0" data-sidebar-scroll>
                 <div class="sidebar-inner">
                     <a class="brand-lockup d-none d-lg-flex" href="{{ route('dashboard') }}">
-                        <span class="brand-mark" aria-hidden="true">TB</span>
+                        <x-brand-mark />
                         <span class="brand-name">{{ config('app.name', 'TeamBoard') }}</span>
                     </a>
 

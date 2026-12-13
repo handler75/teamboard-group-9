@@ -49,9 +49,18 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('layouts.app', function (\Illuminate\View\View $view): void {
             $user = auth()->user();
+            $data = $view->getData();
+            $headerNotifications = $data['headerNotifications'] ?? null;
+            $unreadNotificationCount = $data['unreadNotificationCount'] ?? null;
 
-            $view->with('headerNotifications', $user->unreadNotifications()->latest()->limit(5)->get());
-            $view->with('unreadNotificationCount', $user->unreadNotifications()->count());
+            if ($headerNotifications === null || $unreadNotificationCount === null) {
+                $notificationSummary = $user->unreadNotificationSummary();
+                $headerNotifications ??= $notificationSummary['notifications'];
+                $unreadNotificationCount ??= $notificationSummary['count'];
+            }
+
+            $view->with('headerNotifications', $headerNotifications);
+            $view->with('unreadNotificationCount', $unreadNotificationCount);
         });
     }
 }

@@ -62,7 +62,46 @@ if (loginForm instanceof HTMLFormElement) {
 }
 
 const sidebarScrollPositionKey = 'teamboard.sidebar.scroll-position';
+const sidebarOpenAfterNavigationKey = 'teamboard.sidebar.open-after-navigation';
 const sidebarScrollArea = document.querySelector('[data-sidebar-scroll]');
+const sidebar = document.querySelector('#appSidebar');
+const restoreSidebarAfterNavigation = sessionStorage.getItem(sidebarOpenAfterNavigationKey) === 'true';
+sessionStorage.removeItem(sidebarOpenAfterNavigationKey);
+
+if (restoreSidebarAfterNavigation && window.matchMedia('(max-width: 991.98px)').matches) {
+    const sidebarToggle = document.querySelector('[data-bs-toggle="offcanvas"][data-bs-target="#appSidebar"]');
+
+    if (sidebarToggle instanceof HTMLButtonElement) {
+        requestAnimationFrame(() => sidebarToggle.click());
+    }
+}
+
+if (sidebar instanceof HTMLElement) {
+    sidebar.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const link = event.target.closest('a[href]');
+
+        if (
+            !link
+            || event.defaultPrevented
+            || event.button !== 0
+            || event.metaKey
+            || event.ctrlKey
+            || event.shiftKey
+            || event.altKey
+            || link.getAttribute('target') === '_blank'
+            || !window.matchMedia('(max-width: 991.98px)').matches
+            || new URL(link.href, window.location.href).origin !== window.location.origin
+        ) {
+            return;
+        }
+
+        sessionStorage.setItem(sidebarOpenAfterNavigationKey, 'true');
+    });
+}
 
 if (sidebarScrollArea instanceof HTMLElement) {
     const savedScrollPosition = sessionStorage.getItem(sidebarScrollPositionKey);

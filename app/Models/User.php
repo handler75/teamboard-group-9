@@ -7,11 +7,13 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable([
@@ -62,6 +64,24 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    /**
+     * @return array{notifications: Collection<int, DatabaseNotification>, count: int}
+     */
+    public function unreadNotificationSummary(): array
+    {
+        $notifications = $this->unreadNotifications()
+            ->select('notifications.*')
+            ->selectRaw('COUNT(*) OVER () AS unread_count')
+            ->latest()
+            ->limit(5)
+            ->get();
+
+        return [
+            'notifications' => $notifications,
+            'count' => (int) ($notifications->first()?->unread_count ?? 0),
+        ];
+    }
+
     public function sentChatMessages(): HasMany
     {
         return $this->hasMany(ChatMessage::class, 'sender_id');
@@ -69,11 +89,9 @@ class User extends Authenticatable
 
     public function hasRole(string $slug): bool
     {
-        if ($this->relationLoaded('roles')) {
-            return $this->roles->contains('slug', $slug);
-        }
+        $this->loadMissing('roles');
 
-        return $this->roles()->where('slug', $slug)->exists();
+        return $this->roles->contains('slug', $slug);
     }
 
     /**
@@ -83,6 +101,7 @@ class User extends Authenticatable
     {
         $roleIds = Role::query()->whereIn('slug', array_unique($slugs))->pluck('id');
         $this->roles()->sync($roleIds);
+        $this->unsetRelation('roles');
     }
 
     public function isAdmin(): bool

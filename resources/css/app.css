@@ -85,17 +85,11 @@ body {
 }
 
 .brand-mark {
-    display: inline-grid;
+    display: block;
     width: 2.2rem;
     height: 2.2rem;
-    place-items: center;
-    border: 1px solid rgb(255 255 255 / 18%);
+    flex: 0 0 auto;
     border-radius: 0.5rem;
-    background: var(--tb-navy-soft);
-    color: #fff;
-    font-size: 0.79rem;
-    font-weight: 700;
-    letter-spacing: 0.04em;
 }
 
 .brand-name {
@@ -575,11 +569,6 @@ body {
 
 .auth-card .brand-lockup {
     color: var(--tb-navy);
-}
-
-.auth-card .brand-mark {
-    border: 0;
-    background: var(--tb-navy);
 }
 
 .auth-heading {
@@ -3785,12 +3774,6 @@ body {
 
     .app-sidebar {
         background: linear-gradient(168deg, #10243a 0%, #142d48 58%, #18334c 100%) !important;
-    }
-
-    .brand-mark {
-        border: 0;
-        background: linear-gradient(145deg, #4786f5, #735fd0);
-        box-shadow: 0 6px 16px rgb(34 79 168 / 34%);
     }
 
     .sidebar-link {

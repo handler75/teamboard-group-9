@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign in · {{ config('app.name', 'TeamBoard') }}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('teamboard-mark.svg') }}">
+    <meta name="theme-color" content="#14283f">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
     <main class="auth-page">
         <section class="auth-card" aria-labelledby="login-heading">
             <a class="brand-lockup" href="{{ route('login') }}">
-                <span class="brand-mark" aria-hidden="true">TB</span>
+                <x-brand-mark />
                 <span class="brand-name">{{ config('app.name', 'TeamBoard') }}</span>
             </a>
 

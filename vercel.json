@@ -13,11 +13,15 @@
     },
     {
       "src": "/favicon.ico",
-      "dest": "/public/favicon.ico"
+      "dest": "/public/teamboard-mark.svg"
     },
     {
       "src": "/robots.txt",
       "dest": "/public/robots.txt"
+    },
+    {
+      "src": "/teamboard-mark.svg",
+      "dest": "/public/teamboard-mark.svg"
     },
     {
       "src": "/(.*)",
@@ -29,7 +33,7 @@
     "APP_DEBUG": "false",
     "LOG_CHANNEL": "stderr",
     "CACHE_STORE": "database",
-    "SESSION_DRIVER": "database",
+    "SESSION_DRIVER": "cookie",
     "APP_CONFIG_CACHE": "/tmp/config.php",
     "APP_EVENTS_CACHE": "/tmp/events.php",
     "APP_PACKAGES_CACHE": "/tmp/packages.php",

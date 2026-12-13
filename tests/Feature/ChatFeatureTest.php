@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\ChatConversation;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ChatFeatureTest extends TestCase
@@ -33,6 +35,46 @@ class ChatFeatureTest extends TestCase
             ->get(route('chat.show', $conversation))
             ->assertOk()
             ->assertSee($sender->name);
+    }
+
+    public function test_chat_index_counts_unread_messages_without_n_plus_one_queries(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+
+        for ($conversationNumber = 1; $conversationNumber <= 5; $conversationNumber++) {
+            $conversation = ChatConversation::query()->create([
+                'created_by_id' => $user->id,
+                'type' => 'group',
+                'name' => 'Group '.$conversationNumber,
+            ]);
+            $conversation->participants()->attach([
+                $user->id => ['last_read_at' => null],
+                $otherUser->id => ['last_read_at' => now()],
+            ]);
+            $conversation->messages()->create([
+                'sender_id' => $otherUser->id,
+                'body' => 'Unread message',
+            ]);
+
+            if ($conversationNumber === 5) {
+                $conversation->participants()->updateExistingPivot($user->id, [
+                    'last_read_at' => now()->addMinute(),
+                ]);
+            }
+        }
+
+        $unreadMessageCountQueries = 0;
+        DB::listen(function (QueryExecuted $query) use (&$unreadMessageCountQueries): void {
+            if (str_contains($query->sql, 'chat_messages') && preg_match('/\bCOUNT\s*\(/i', $query->sql) === 1) {
+                $unreadMessageCountQueries++;
+            }
+        });
+
+        $response = $this->actingAs($user)->get(route('chat.index'))->assertOk();
+
+        $this->assertSame(1, $unreadMessageCountQueries);
+        $this->assertSame(4, substr_count($response->getContent(), 'class="chat-unread-count"'));
     }
 
     public function test_group_conversation_adds_its_creator_and_selected_active_members(): void

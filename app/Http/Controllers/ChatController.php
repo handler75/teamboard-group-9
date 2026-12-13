@@ -22,7 +22,7 @@ class ChatController extends Controller
         $user = $request->user();
         $conversations = $this->conversationsFor($user);
         $people = User::query()
-            ->with(['department', 'roles'])
+            ->with('department')
             ->where('is_active', true)
             ->where('id', '!=', $user->id)
             ->orderBy('name')
@@ -200,19 +200,33 @@ class ChatController extends Controller
     private function conversationsFor(User $user): Collection
     {
         $conversations = $user->chatConversations()
-            ->with(['participants.department', 'participants.roles', 'latestMessage.sender'])
+            ->with(['participants.department', 'latestMessage.sender'])
             ->orderByDesc('chat_conversations.updated_at')
             ->get();
 
-        foreach ($conversations as $conversation) {
-            $lastReadAt = $conversation->pivot->last_read_at;
-            $unreadMessages = $conversation->messages()
-                ->where('sender_id', '!=', $user->id)
-                ->when($lastReadAt, fn (Builder $query) => $query->where('created_at', '>', $lastReadAt))
-                ->count();
+        $unreadMessageCounts = $conversations->isEmpty()
+            ? collect()
+            : ChatMessage::query()
+                ->join('chat_conversation_user', 'chat_conversation_user.chat_conversation_id', '=', 'chat_messages.conversation_id')
+                ->where('chat_conversation_user.user_id', $user->id)
+                ->whereIn('chat_messages.conversation_id', $conversations->modelKeys())
+                ->where('chat_messages.sender_id', '!=', $user->id)
+                ->where(function (Builder $query): void {
+                    $query->whereNull('chat_conversation_user.last_read_at')
+                        ->orWhereColumn('chat_messages.created_at', '>', 'chat_conversation_user.last_read_at');
+                })
+                ->select('chat_messages.conversation_id')
+                ->selectRaw('COUNT(*) as unread_messages_count')
+                ->groupBy('chat_messages.conversation_id')
+                ->get()
+                ->keyBy('conversation_id');
 
+        foreach ($conversations as $conversation) {
             $conversation->setAttribute('display_name', $this->displayName($conversation, $user));
-            $conversation->setAttribute('unread_messages_count', $unreadMessages);
+            $conversation->setAttribute(
+                'unread_messages_count',
+                (int) ($unreadMessageCounts->get($conversation->id)?->unread_messages_count ?? 0),
+            );
         }
 
         return $conversations;
